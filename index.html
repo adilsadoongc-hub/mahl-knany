@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>معمل الكناني</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        /* ===== كل الأنماط هنا ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background: #060f1a;
+            color: #f5f0e8;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background-image: radial-gradient(ellipse at 30% 10%, #1a2f4a, #060f1a);
+        }
+        /* الشاشة الترحيبية */
+        #splash {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(ellipse at center, #1a2f4a, #060f1a);
+            transition: opacity 0.9s ease, visibility 0.9s ease;
+            text-align: center;
+            padding: 24px;
+        }
+        #splash.hide {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .splash-icon { font-size: 72px; margin-bottom: 12px; animation: pulse 1.8s infinite; }
+        .splash-title {
+            font-size: clamp(2.6rem, 10vw, 4.8rem);
+            font-weight: 900;
+            color: #d4a843;
+            text-shadow: 0 0 30px #d4a84355, 0 4px 20px rgba(0,0,0,0.5);
+            letter-spacing: 2px;
+        }
+        .splash-sub { font-size: clamp(1rem, 3vw, 1.6rem); opacity: 0.8; margin-top: 10px; }
+        .splash-loader {
+            margin-top: 28px;
+            width: 50px;
+            height: 4px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .splash-loader::after {
+            content: '';
+            display: block;
+            width: 40%;
+            height: 100%;
+            background: #d4a843;
+            border-radius: 4px;
+            animation: load 1.2s infinite;
+        }
+        @keyframes pulse { 0%,100%{transform:scale(1);opacity:0.9;} 50%{transform:scale(1.08);opacity:1;} }
+        @keyframes load { 0%{transform:translateX(-100%);} 100%{transform:translateX(350%);} }
+
+        /* الحاوية الرئيسية */
+        #app {
+            width: 100%;
+            max-width: 600px;
+            background: rgba(11,26,46,0.85);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 18px;
+            border: 1px solid rgba(212,168,67,0.2);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+            padding: 28px 24px 32px;
+            position: relative;
+            overflow: hidden;
+        }
+        #app::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: 10%;
+            right: 10%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #d4a843, transparent);
+            border-radius: 4px;
+        }
+        /* الرأس */
+        .app-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(212,168,67,0.15);
+            margin-bottom: 22px;
+        }
+        .app-header h1 {
+            font-size: clamp(1.6rem, 5vw, 2.4rem);
+            font-weight: 900;
+            color: #d4a843;
+            cursor: pointer;
+            padding: 4px 12px;
+            border-radius: 10px;
+            transition: background 0.25s;
+        }
+        .app-header h1:active { transform: scale(0.96); }
+        .app-header .subhead { font-size: 0.85rem; color: rgba(255,255,255,0.4); margin-top: 2px; letter-spacing: 2px; }
+
+        /* المؤقت */
+        .timer-section {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin: 14px 0 8px;
+            flex-wrap: wrap;
+        }
+        .timer-block {
+            background: rgba(0,0,0,0.35);
+            border-radius: 12px;
+            padding: 6px 14px;
+            min-width: 60px;
+            text-align: center;
+            border: 1px solid rgba(212,168,67,0.1);
+        }
+        .timer-block .num {
+            font-size: clamp(1.4rem, 4vw, 2rem);
+            font-weight: 800;
+            color: #d4a843;
+            line-height: 1.2;
+            direction: ltr;
+        }
+        .timer-block .label { font-size: 0.6rem; color: rgba(255,255,255,0.4); }
+        .timer-status { text-align: center; font-size: 0.85rem; color: rgba(255,255,255,0.5); margin-top: 6px; }
+        .service-active-badge {
+            display: inline-block;
+            background: rgba(125,223,160,0.10);
+            color: #7ddfa0;
+            padding: 4px 14px;
+            border-radius: 20px;
+            border: 1px solid rgba(125,223,160,0.12);
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+        .service-expired-badge {
+            display: inline-block;
+            background: rgba(242,139,139,0.12);
+            color: #f28b8b;
+            padding: 4px 14px;
+            border-radius: 20px;
+            border: 1px solid rgba(242,139,139,0.15);
+            font-weight: 500;
+            margin-bottom: 6px;
+        }
+
+        /* النموذج */
+        .form-group { margin-bottom: 14px; }
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.6);
+            margin-bottom: 4px;
+            padding-right: 4px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(255,255,255,0.06);
+            border: 1.5px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            color: #f5f0e8;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            outline: none;
+        }
+        .form-group input:focus {
+            border-color: #d4a843;
+            box-shadow: 0 0 0 4px rgba(212,168,67,0.25);
+        }
+        .form-group input:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .btn-buy {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #d4a843, #b8942e);
+            border: none;
+            border-radius: 14px;
+            color: #060f1a;
+            font-size: 1.2rem;
+            font-weight: 800;
+            font-family: inherit;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.3s;
+            box-shadow: 0 6px 24px rgba(212,168,67,0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 6px;
+        }
+        .btn-buy:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 32px rgba(212,168,67,0.4); }
+        .btn-buy:active:not(:disabled) { transform: scale(0.97); }
+        .btn-buy:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+
+        /* حقل الكود */
+        .code-entry {
+            margin-top: 18px;
+            padding-top: 18px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            display: none;
+        }
+        .code-entry.active { display: block; }
+        .code-entry .code-label { text-align: center; color: rgba(255,255,255,0.6); margin-bottom: 10px; }
+        .code-entry .code-label strong { color: #d4a843; }
+        .code-entry .code-row {
+            display: flex;
+            gap: 10px;
+        }
+        .code-entry .code-row input {
+            flex: 1;
+            padding: 14px 16px;
+            background: rgba(255,255,255,0.06);
+            border: 1.5px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            color: #f5f0e8;
+            font-size: 1rem;
+            font-family: inherit;
+            outline: none;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+        .code-entry .code-row input:focus { border-color: #d4a843; }
+        .code-entry .code-row button {
+            padding: 14px 24px;
+            background: #d4a843;
+            border: none;
+            border-radius: 12px;
+            color: #060f1a;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background 0.25s;
+            white-space: nowrap;
+        }
+        .code-entry .code-row button:hover { background: #f0d080; }
+        .code-entry .code-msg { text-align: center; font-size: 0.85rem; margin-top: 10px; min-height: 24px; }
+        .code-entry .code-msg.success { color: #7ddfa0; }
+        .code-entry .code-msg.error { color: #f28b8b; }
+
+        /* نافذة المطور */
+        #admin-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9998;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        #admin-overlay.open { display: flex; }
+        .admin-modal {
+            background: #0b1a2e;
+            border-radius: 18px;
+            border: 1px solid rgba(212,168,67,0.2);
+            max-width: 460px;
+            width: 100%;
+            padding: 32px 28px;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .admin-modal .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            padding-bottom: 14px;
+        }
+        .admin-modal .modal-header h2 { font-size: 1.3rem; color: #d4a843; font-weight: 800; }
+        .admin-modal .modal-header .close-btn {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.4);
+            font-size: 1.6rem;
+            cursor: pointer;
+        }
+        .admin-modal .modal-header .close-btn:hover { color: #fff; }
+
+        .admin-login .input-group { margin-bottom: 16px; }
+        .admin-login .input-group label { display: block; font-size: 0.8rem; color: rgba(255,255,255,0.5); margin-bottom: 4px; }
+        .admin-login .input-group input {
+            width: 100%;
+            padding: 14px 16px;
+            background: rgba(255,255,255,0.06);
+            border: 1.5px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            color: #f5f0e8;
+            font-size: 1.1rem;
+            font-family: inherit;
+            outline: none;
+            text-align: center;
+            letter-spacing: 6px;
+        }
+        .admin-login .input-group input:focus { border-color: #d4a843; }
+        .admin-login .login-btn {
+            width: 100%;
+            padding: 14px;
+            background: #d4a843;
+            border: none;
+            border-radius: 12px;
+            color: #060f1a;
+            font-weight: 800;
+            font-size: 1rem;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .admin-login .login-btn:hover { background: #f0d080; }
+        .admin-login .login-error { color: #f28b8b; font-size: 0.85rem; text-align: center; margin-top: 10px; min-height: 22px; }
+
+        .admin-panel { display: none; }
+        .admin-panel.open { display: block; }
+        .admin-panel .gen-area {
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 20px;
+            border: 1px dashed rgba(212,168,67,0.2);
+            text-align: center;
+        }
+        .admin-panel .gen-area .gen-btn {
+            padding: 12px 32px;
+            background: #d4a843;
+            border: none;
+            border-radius: 12px;
+            color: #060f1a;
+            font-weight: 800;
+            font-size: 1rem;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .admin-panel .gen-area .gen-btn:hover { background: #f0d080; }
+        .admin-panel .gen-area .new-code {
+            margin-top: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .admin-panel .gen-area .new-code .code-display {
+            background: rgba(0,0,0,0.4);
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: #d4a843;
+            letter-spacing: 2px;
+            font-family: monospace;
+            border: 1px solid rgba(212,168,67,0.15);
+            direction: ltr;
+        }
+        .admin-panel .gen-area .new-code .copy-btn {
+            padding: 8px 18px;
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            color: #f5f0e8;
+            font-size: 0.85rem;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .admin-panel .gen-area .new-code .copy-btn:hover { background: rgba(255,255,255,0.15); }
+        .admin-panel .gen-area .copy-feedback { font-size: 0.8rem; color: #7ddfa0; margin-top: 6px; min-height: 20px; }
+
+        .admin-panel .code-list-title { font-size: 0.9rem; color: rgba(255,255,255,0.5); margin-bottom: 10px; }
+        .admin-panel .code-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .admin-panel .code-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 14px;
+            background: rgba(255,255,255,0.04);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            border-left: 3px solid rgba(212,168,67,0.2);
+        }
+        .admin-panel .code-item .code-text { font-family: monospace; font-weight: 700; color: #f5f0e8; direction: ltr; }
+        .admin-panel .code-item .code-status { font-size: 0.7rem; padding: 2px 12px; border-radius: 20px; font-weight: 500; }
+        .admin-panel .code-item .code-status.active { background: rgba(125,223,160,0.15); color: #7ddfa0; }
+        .admin-panel .code-item .code-status.used { background: rgba(242,139,139,0.15); color: #f28b8b; }
+        .admin-panel .empty-codes { text-align: center; color: rgba(255,255,255,0.2); padding: 20px 0; }
+
+        .tap-hint { font-size: 0.6rem; color: rgba(255,255,255,0.12); text-align: center; margin-top: 12px; user-select: none; }
+
+        @media (max-width: 480px) {
+            #app { padding: 18px 14px 22px; }
+            .code-entry .code-row { flex-direction: column; }
+            .code-entry .code-row button { width: 100%; }
+            .admin-panel .gen-area .new-code { flex-direction: column; }
+            .admin-panel .gen-area .new-code .code-display { width: 100%; text-align: center; }
+        }
+        @media (min-width: 768px) {
+            #app { padding: 36px 34px 40px; }
+            .timer-block { padding: 10px 24px; min-width: 80px; }
+            .timer-block .num { font-size: 2.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- شاشة الترحيب -->
+    <div id="splash">
+        <div class="splash-icon">⚗️</div>
+        <div class="splash-title">معمل الكناني</div>
+        <div class="splash-sub">مرحباً بك في مختبر الإبداع</div>
+        <div class="splash-loader"></div>
+    </div>
+
+    <!-- التطبيق الرئيسي -->
+    <div id="app">
+
+        <header class="app-header">
+            <h1 id="siteTitle">معمل الكناني</h1>
+            <div class="subhead">✦ مختبر الخدمات الرقمية ✦</div>
+
+            <div class="timer-section" id="timerSection">
+                <div class="timer-block"><div class="num" id="days">00</div><div class="label">يوم</div></div>
+                <div class="timer-block"><div class="num" id="hours">00</div><div class="label">ساعة</div></div>
+                <div class="timer-block"><div class="num" id="minutes">00</div><div class="label">دقيقة</div></div>
+                <div class="timer-block"><div class="num" id="seconds">00</div><div class="label">ثانية</div></div>
+            </div>
+
+            <div class="timer-status">
+                <span id="statusBadge" class="service-active-badge">● نشط</span>
+                <span id="statusText">الخدمة تعمل</span>
+            </div>
+        </header>
+
+        <section class="form-section">
+            <div style="text-align:center; font-size:1.1rem; font-weight:700; margin-bottom:16px;">🛒 طلب شراء</div>
+
+            <div class="form-group">
+                <label>الاسم الكامل</label>
+                <input type="text" id="customerName" placeholder="أدخل اسمك الكامل">
+            </div>
+            <div class="form-group">
+                <label>العنوان</label>
+                <input type="text" id="customerAddress" placeholder="المدينة / الحي / الشارع">
+            </div>
+            <div class="form-group">
+                <label>رقم الهاتف</label>
+                <input type="tel" id="customerPhone" placeholder="07XX XXX XXXX">
+            </div>
+            <div class="form-group">
+                <label>القطعة المراد شرائها</label>
+                <input type="text" id="productItem" placeholder="مثال: جهاز كشف المعادن - موديل X200">
+            </div>
+
+            <button class="btn-buy" id="buyBtn">
+                <span class="icon">📱</span> شراء عبر واتساب
+            </button>
+
+            <div class="tap-hint">· · ·</div>
+        </section>
+
+        <!-- حقل إدخال الكود (يظهر عند انتهاء الصلاحية) -->
+        <div class="code-entry" id="codeEntry">
+            <div class="code-label">
+                ⏳ انتهت صلاحية الخدمة.<br />
+                أدخل <strong>كود الاستمرارية</strong> لتفعيلها مجدداً
+            </div>
+            <div class="code-row">
+                <input type="text" id="codeInput" placeholder="مثال: KNN-7X9Z-2M4P" maxlength="16">
+                <button onclick="validateContinuationCode()">تفعيل</button>
+            </div>
+            <div class="code-msg" id="codeMsg"></div>
+        </div>
+
+    </div>
+
+    <!-- نافذة المطور -->
+    <div id="admin-overlay">
+        <div class="admin-modal">
+            <div class="modal-header">
+                <h2>🔐 لوحة المطور</h2>
+                <button class="close-btn" onclick="closeAdmin()">✕</button>
+            </div>
+
+            <div class="admin-login" id="adminLogin">
+                <div class="input-group">
+                    <label>كلمة المرور (6 أرقام)</label>
+                    <input type="password" id="adminPassword" placeholder="● ● ● ● ● ●" maxlength="6" inputmode="numeric">
+                </div>
+                <button class="login-btn" onclick="adminLogin()">دخول</button>
+                <div class="login-error" id="loginError"></div>
+            </div>
+
+            <div class="admin-panel" id="adminPanel">
+                <div class="gen-area">
+                    <button class="gen-btn" onclick="generateNewCode()">✦ توليد كود جديد</button>
+                    <div class="new-code" id="newCodeDisplay" style="display:none;">
+                        <span class="code-display" id="freshCode">KNN-XXXX-XXXX</span>
+                        <button class="copy-btn" onclick="copyFreshCode()">📋 نسخ</button>
+                    </div>
+                    <div class="copy-feedback" id="copyFeedback"></div>
+                </div>
+                <div class="code-list-title">📦 الكودات المولدة</div>
+                <div class="code-list" id="codeList">
+                    <div class="empty-codes">لا توجد كودات بعد</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =============================================================
+        //  كل الجافا سكريبت هنا
+        // =============================================================
+
+        (function() {
+            'use strict';
+
+            // الثوابت
+            const ADMIN_PASSWORD = '232354';
+            const INITIAL_DURATION_MS = 2 * 24 * 60 * 60 * 1000; // يومين
+            const EXTENSION_DURATION_MS = 2 * 24 * 60 * 60 * 1000; // يومين عند التمديد
+            const WHATSAPP_NUMBER = '9647779541074';
+            const STORAGE_KEY = 'alkanani_lab_data';
+            const SPLASH_DELAY = 4000; // 4 ثواني
+
+            // الحالة
+            let state = {
+                startTime: null,
+                codes: [],
+                isActive: true,
+                remainingMs: INITIAL_DURATION_MS,
+                timerInterval: null,
+            };
+
+            // مراجع عناصر DOM
+            const $ = (id) => document.getElementById(id);
+            const splashEl = $('splash');
+            const daysEl = $('days');
+            const hoursEl = $('hours');
+            const minutesEl = $('minutes');
+            const secondsEl = $('seconds');
+            const statusBadge = $('statusBadge');
+            const statusText = $('statusText');
+            const codeEntry = $('codeEntry');
+            const codeInput = $('codeInput');
+            const codeMsg = $('codeMsg');
+            const buyBtn = $('buyBtn');
+            const nameInput = $('customerName');
+            const addressInput = $('customerAddress');
+            const phoneInput = $('customerPhone');
+            const productInput = $('productItem');
+
+            const adminOverlay = $('admin-overlay');
+            const adminLogin = $('adminLogin');
+            const adminPanel = $('adminPanel');
+            const adminPassword = $('adminPassword');
+            const loginError = $('loginError');
+            const freshCodeDisplay = $('newCodeDisplay');
+            const freshCodeSpan = $('freshCode');
+            const copyFeedback = $('copyFeedback');
+            const codeListEl = $('codeList');
+
+            // تحميل الحالة من التخزين المحلي
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return false;
+                    const data = JSON.parse(raw);
+                    if (data && typeof data === 'object') {
+                        state.startTime = data.startTime || null;
+                        state.codes = data.codes || [];
+                        if (!Array.isArray(state.codes)) state.codes = [];
+                        return true;
+                    }
+                } catch (_) { /* تجاهل الأخطاء */ }
+                return false;
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        startTime: state.startTime,
+                        codes: state.codes,
+                    }));
+                } catch (_) { /* تجاهل */ }
+            }
+
+            // تحديث واجهة المؤقت
+            function tick() {
+                if (!state.startTime) return;
+                const elapsed = Date.now() - state.startTime;
+                let remaining = INITIAL_DURATION_MS - elapsed;
+                if (remaining <= 0) {
+                    remaining = 0;
+                    if (state.isActive) {
+                        state.isActive = false;
+                        state.remainingMs = 0;
+                        saveState();
+                        updateUI();
+                        showCodeEntry(true);
+                        updateFormDisabled(true);
+                    }
+                } else {
+                    state.remainingMs = remaining;
+                }
+
+                const days = Math.floor(remaining / (24 * 60 * 60 * 1000));
+                const hrs = Math.floor((remaining % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+                const mins = Math.floor((remaining % (60 * 60 * 1000)) / (60 * 1000));
+                const secs = Math.floor((remaining % (60 * 1000)) / 1000);
+
+                daysEl.textContent = String(days).padStart(2, '0');
+                hoursEl.textContent = String(hrs).padStart(2, '0');
+                minutesEl.textContent = String(mins).padStart(2, '0');
+                secondsEl.textContent = String(secs).padStart(2, '0');
+
+                if (remaining > 0) {
+                    statusBadge.className = 'service-active-badge';
+                    statusBadge.textContent = '● نشط';
+                    statusText.textContent = `متبقي ${days} يوم ${hrs} ساعة`;
+                } else {
+                    statusBadge.className = 'service-expired-badge';
+                    statusBadge.textContent = '● منتهي';
+                    statusText.textContent = 'الخدمة متوقفة';
+                }
+            }
+
+            function startTimer() {
+                if (state.timerInterval) clearInterval(state.timerInterval);
+                state.timerInterval = setInterval(tick, 1000);
+                tick();
+            }
+
+            function updateUI() {
+                tick();
+                updateFormDisabled(!state.isActive);
+                if (!state.isActive) {
+                    showCodeEntry(true);
+                } else {
+                    codeEntry.classList.remove('active');
+                    codeMsg.textContent = '';
+                    codeMsg.className = 'code-msg';
+                }
+            }
+
+            function updateFormDisabled(disabled) {
+                const inputs = [nameInput, addressInput, phoneInput, productInput];
+                inputs.forEach(inp => inp.disabled = disabled);
+                buyBtn.disabled = disabled;
+                if (disabled) {
+                    buyBtn.innerHTML = '<span class="icon">⛔</span> الخدمة متوقفة';
+                } else {
+                    buyBtn.innerHTML = '<span class="icon">📱</span> شراء عبر واتساب';
+                }
+            }
+
+            function showCodeEntry(show) {
+                if (show) codeEntry.classList.add('active');
+                else codeEntry.classList.remove('active');
+            }
+
+            // التحقق من كود الاستمرارية
+            window.validateContinuationCode = function() {
+                const input = codeInput.value.trim().toUpperCase();
+                if (!input) {
+                    codeMsg.textContent = '⚠️ الرجاء إدخال الكود';
+                    codeMsg.className = 'code-msg error';
+                    return;
+                }
+                const idx = state.codes.findIndex(c => c.code === input);
+                if (idx === -1) {
+                    codeMsg.textContent = '❌ كود غير صحيح';
+                    codeMsg.className = 'code-msg error';
+                    return;
+                }
+                if (state.codes[idx].used) {
+                    codeMsg.textContent = '⚠️ هذا الكود مستخدم من قبل';
+                    codeMsg.className = 'code-msg error';
+                    return;
+                }
+                // الكود صالح: تمديد الخدمة
+                state.codes[idx].used = true;
+                // جعل المدة المتبقية = EXTENSION_DURATION_MS
+                state.startTime = Date.now() - (INITIAL_DURATION_MS - EXTENSION_DURATION_MS);
+                state.isActive = true;
+                state.remainingMs = EXTENSION_DURATION_MS;
+                saveState();
+                updateUI();
+                showCodeEntry(false);
+                codeInput.value = '';
+                codeMsg.textContent = '✅ تم التفعيل! الخدمة مستمرة لمدة يومين';
+                codeMsg.className = 'code-msg success';
+                updateFormDisabled(false);
+                renderCodeList();
+                closeAdmin();
+                setTimeout(() => {
+                    codeMsg.textContent = '';
+                    codeMsg.className = 'code-msg';
+                }, 5000);
+            };
+
+            // الضغط ثلاث مرات على العنوان
+            let clickCount = 0;
+            let clickTimer = null;
+            document.addEventListener('DOMContentLoaded', function() {
+                const title = $('siteTitle');
+                title.addEventListener('click', function() {
+                    clickCount++;
+                    if (clickCount === 1) {
+                        clickTimer = setTimeout(() => { clickCount = 0; }, 500);
+                    }
+                    if (clickCount >= 3) {
+                        clearTimeout(clickTimer);
+                        clickCount = 0;
+                        openAdmin();
+                    }
+                });
+
+                // إدخال بالضغط على Enter
+                adminPassword.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') adminLogin();
+                });
+                codeInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') window.validateContinuationCode();
+                });
+                adminOverlay.addEventListener('click', function(e) {
+                    if (e.target === adminOverlay) closeAdmin();
+                });
+                document.addEventListener('keydown', function(e) {
+                    if (e.key === 'Escape') closeAdmin();
+                });
+
+                // تحميل الحالة وبدء التشغيل
+                const hasSaved = loadState();
+                if (!hasSaved || !state.startTime) {
+                    state.startTime = Date.now();
+                    saveState();
+                }
+                updateUI();
+                startTimer();
+
+                // إخفاء شاشة الترحيب بعد 4 ثواني
+                setTimeout(() => {
+                    splashEl.classList.add('hide');
+                }, SPLASH_DELAY);
+
+                renderCodeList();
+                // إذا كانت الخدمة منتهية، نظهر حقل الكود
+                if (!state.isActive) {
+                    showCodeEntry(true);
+                    updateFormDisabled(true);
+                }
+
+                console.log('🔬 معمل الكناني — الخدمة ' + (state.isActive ? 'نشطة' : 'منتهية'));
+            });
+
+            // دوال المطور
+            function openAdmin() {
+                adminOverlay.classList.add('open');
+                adminLogin.style.display = 'block';
+                adminPanel.classList.remove('open');
+                adminPassword.value = '';
+                loginError.textContent = '';
+                setTimeout(() => adminPassword.focus(), 100);
+                renderCodeList();
+            }
+
+            window.closeAdmin = function() {
+                adminOverlay.classList.remove('open');
+            };
+
+            window.adminLogin = function() {
+                const pass = adminPassword.value.trim();
+                if (pass === ADMIN_PASSWORD) {
+                    loginError.textContent = '';
+                    adminLogin.style.display = 'none';
+                    adminPanel.classList.add('open');
+                    renderCodeList();
+                    freshCodeDisplay.style.display = 'none';
+                    copyFeedback.textContent = '';
+                } else {
+                    loginError.textContent = '❌ كلمة المرور غير صحيحة';
+                    adminPassword.value = '';
+                    adminPassword.focus();
+                }
+            };
+
+            window.generateNewCode = function() {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                let parts = [];
+                for (let i = 0; i < 2; i++) {
+                    let seg = '';
+                    for (let j = 0; j < 4; j++) {
+                        seg += chars[Math.floor(Math.random() * chars.length)];
+                    }
+                    parts.push(seg);
+                }
+                const code = 'KNN-' + parts[0] + '-' + parts[1];
+                state.codes.push({ code: code, used: false, generatedAt: Date.now() });
+                saveState();
+                renderCodeList();
+                freshCodeSpan.textContent = code;
+                freshCodeDisplay.style.display = 'flex';
+                copyFeedback.textContent = '✅ كود جديد تم توليده';
+                setTimeout(() => { copyFeedback.textContent = ''; }, 3000);
+            };
+
+            window.copyFreshCode = function() {
+                const text = freshCodeSpan.textContent;
+                if (!text || text === 'KNN-XXXX-XXXX') return;
+                navigator.clipboard.writeText(text).then(() => {
+                    copyFeedback.textContent = '📋 تم النسخ!';
+                    setTimeout(() => { copyFeedback.textContent = ''; }, 2000);
+                }).catch(() => {
+                    // fallback
+                    const el = document.createElement('textarea');
+                    el.value = text;
+                    document.body.appendChild(el);
+                    el.select();
+                    document.execCommand('copy');
+                    el.remove();
+                    copyFeedback.textContent = '📋 تم النسخ!';
+                    setTimeout(() => { copyFeedback.textContent = ''; }, 2000);
+                });
+            };
+
+            function renderCodeList() {
+                if (!codeListEl) return;
+                const codes = state.codes || [];
+                if (codes.length === 0) {
+                    codeListEl.innerHTML = '<div class="empty-codes">لا توجد كودات بعد</div>';
+                    return;
+                }
+                const sorted = [...codes].reverse();
+                let html = '';
+                sorted.forEach(c => {
+                    const statusClass = c.used ? 'used' : 'active';
+                    const statusText = c.used ? 'مستخدم' : 'صلاح';
+                    html += `
+                        <div class="code-item">
+                            <span class="code-text">${c.code}</span>
+                            <span class="code-status ${statusClass}">${statusText}</span>
+                        </div>
+                    `;
+                });
+                codeListEl.innerHTML = html;
+            }
+
+            // إرسال واتساب
+            window.sendWhatsApp = function() {
+                if (!state.isActive) {
+                    alert('⛔ الخدمة متوقفة. الرجاء إدخال كود الاستمرارية.');
+                    return;
+                }
+                const name = nameInput.value.trim();
+                const address = addressInput.value.trim();
+                const phone = phoneInput.value.trim();
+                const product = productInput.value.trim();
+                if (!name || !address || !phone || !product) {
+                    alert('⚠️ الرجاء تعبئة جميع الحقول قبل إرسال الطلب.');
+                    return;
+                }
+                const msg =
+                    `السلام عليكم، \nأريد شراء القطعة التالية: \n\n` +
+                    `👤 الاسم: ${name}\n` +
+                    `📍 العنوان: ${address}\n` +
+                    `📞 رقم الهاتف: ${phone}\n` +
+                    `📦 القطعة: ${product}\n\n` +
+                    `(تم الإرسال من معمل الكناني)`;
+                const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+                window.open(url, '_blank');
+            };
+
+            // ربط زر الشراء
+            document.addEventListener('DOMContentLoaded', function() {
+                buyBtn.addEventListener('click', window.sendWhatsApp);
+            });
+
+        })();
+    </script>
+
+</body>
+</html>
